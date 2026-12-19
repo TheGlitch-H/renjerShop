@@ -158,6 +158,13 @@ function Categories({ cats, reload }) {
   );
 }
 
+function Field({ label, ltr, type = 'text', value, onChange }) {
+  return (
+    <label className="block space-y-1"><span className="text-sm text-muted">{label}</span>
+      <input className="input" type={type} step="any" dir={ltr ? 'ltr' : undefined} value={value} onChange={onChange} /></label>
+  );
+}
+
 function ProductForm({ product, cats, onDone }) {
   const { t } = useApp();
   const [f, setF] = useState({
@@ -227,28 +234,23 @@ function ProductForm({ product, cats, onDone }) {
     }
   }
 
-  const Field = ({ k, label, ltr, type = 'text' }) => (
-    <label className="block space-y-1"><span className="text-sm text-muted">{label}</span>
-      <input className="input" type={type} step="any" dir={ltr ? 'ltr' : undefined} value={f[k]} onChange={set(k)} /></label>
-  );
-
   return (
     <form onSubmit={save} className="space-y-5 rounded-sm border border-line bg-surface p-5">
       <h2 className="text-lg font-bold">{product ? t('editProduct') : t('addProduct')}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field k="name_fa" label={t('nameFa')} />
-        <Field k="name_en" label={t('nameEn')} ltr />
-        <Field k="type_fa" label={t('typeFa')} />
-        <Field k="type_en" label={t('typeEn')} ltr />
+        <Field value={f.name_fa} onChange={set('name_fa')} label={t('nameFa')} />
+        <Field value={f.name_en} onChange={set('name_en')} label={t('nameEn')} ltr />
+        <Field value={f.type_fa} onChange={set('type_fa')} label={t('typeFa')} />
+        <Field value={f.type_en} onChange={set('type_en')} label={t('typeEn')} ltr />
         <label className="block space-y-1 sm:col-span-2"><span className="text-sm text-muted">{t('category')}</span>
           <select className="input" value={f.category_id} onChange={set('category_id')}>
             <option value="">{t('noCategory')}</option>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name_fa} / {c.name_en}</option>)}
           </select></label>
-        <Field k="width_mm" label={`${t('width')} (mm)`} ltr type="number" />
-        <Field k="height_mm" label={`${t('height')} (mm)`} ltr type="number" />
-        <Field k="depth_mm" label={`${t('depth')} (mm)`} ltr type="number" />
-        <Field k="weight_g" label={t('weightG')} ltr type="number" />
+        <Field value={f.width_mm} onChange={set('width_mm')} label={`${t('width')} (mm)`} ltr type="number" />
+        <Field value={f.height_mm} onChange={set('height_mm')} label={`${t('height')} (mm)`} ltr type="number" />
+        <Field value={f.depth_mm} onChange={set('depth_mm')} label={`${t('depth')} (mm)`} ltr type="number" />
+        <Field value={f.weight_g} onChange={set('weight_g')} label={t('weightG')} ltr type="number" />
       </div>
 
       <div className="space-y-2">

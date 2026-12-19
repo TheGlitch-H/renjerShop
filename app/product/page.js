@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Header from '@/components/Header';
+import Footer from '@/components/Footer';
 import ModelViewer from '@/components/ModelViewer';
 import { useApp } from '@/lib/i18n';
 import { supabase, pick, fmt } from '@/lib/supabase';
@@ -65,7 +66,7 @@ function ProductPage() {
                   ))}
                 </div>
               )}
-              <div className="aspect-square overflow-hidden rounded-sm border border-line bg-surface">
+              <div className="bg-grid aspect-square overflow-hidden rounded-lg border border-line">
                 {view === 'model' && p.model_url ? (
                   <ModelViewer src={p.model_url} alt={pick(p, 'name', lang)} />
                 ) : p.images?.[idx] ? (
@@ -87,9 +88,9 @@ function ProductPage() {
             </section>
 
             <section>
-              <h1 className="text-2xl font-bold leading-snug">{pick(p, 'name', lang)}</h1>
+              <h1 className="text-3xl font-bold leading-snug">{pick(p, 'name', lang)}</h1>
               <h2 className="mb-3 mt-8 font-semibold">{t('specs')}</h2>
-              <dl className="divide-y divide-line rounded-sm border border-line bg-surface">
+              <dl className="divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
                 {rows.map(([k, v]) => (
                   <div key={k} className="flex justify-between gap-4 px-4 py-3">
                     <dt className="text-muted">{k}</dt>
@@ -101,6 +102,7 @@ function ProductPage() {
           </div>
         )}
       </main>
+      <Footer />
     </>
   );
 }
