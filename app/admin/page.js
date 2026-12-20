@@ -160,17 +160,20 @@ function BulkPrice({ products, cats, onDone }) {
     <div className="space-y-5 rounded-lg border border-line bg-surface p-5">
       <p className="text-muted">{t('bulkIntro')}</p>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1">
-          <span className="text-sm text-muted">{t('percent')}</span>
-          <div className="flex gap-2">
-            <div className="flex overflow-hidden rounded-md border border-line">
-              {['up', 'down'].map((d) => (
-                <button key={d} type="button" onClick={() => setDir(d)} aria-pressed={dir === d}
-                  className={`px-3 py-2 text-sm ${dir === d ? 'bg-accent text-accent-ink' : 'bg-surface'}`}>{t(d === 'up' ? 'increase' : 'decrease')}</button>
-              ))}
-            </div>
-            <input className="input" type="number" min="0" step="any" dir="ltr" placeholder="10" value={pct} onChange={(e) => setPct(e.target.value)} />
+        <div className="space-y-3 sm:col-span-2">
+          <div className="grid grid-cols-2 gap-2" role="group">
+            {['up', 'down'].map((d) => (
+              <button key={d} type="button" onClick={() => setDir(d)} aria-pressed={dir === d}
+                className={`rounded-md border px-4 py-2.5 text-sm font-medium transition-colors ${dir === d ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface hover:border-accent'}`}>
+                {d === 'up' ? '↑ ' : '↓ '}{t(d === 'up' ? 'increase' : 'decrease')}
+              </button>
+            ))}
           </div>
+          <label className="block space-y-1"><span className="text-sm text-muted">{t('percent')}</span>
+            <div className="relative">
+              <input className="input pe-10" type="number" min="0" step="any" dir="ltr" placeholder="10" value={pct} onChange={(e) => setPct(e.target.value)} />
+              <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-muted">%</span>
+            </div></label>
         </div>
         <label className="block space-y-1"><span className="text-sm text-muted">{t('scope')}</span>
           <select className="input" value={scope} onChange={(e) => setScope(e.target.value)}>
