@@ -42,7 +42,7 @@ function ProductPage() {
     });
   }, [id]);
 
-  const rows = p ? [[t('category'), pick(cat, 'name', lang)], [t('type'), pick(p, 'type', lang)]].filter(([, v]) => v) : [];
+  const rows = p ? [[t('category'), pick(cat, 'name', lang)]].filter(([, v]) => v) : [];
   const desc = p ? pick(p, 'description', lang) : '';
   const out = p?.in_stock === false;
 

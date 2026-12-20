@@ -35,7 +35,7 @@ export default function Home() {
     return (products || []).filter((p) => {
       if (cat !== 'all' && p.category_id !== cat) return false;
       if (!s) return true;
-      return [p.name_fa, p.name_en, p.type_fa, p.type_en].some((v) => (v || '').toLowerCase().includes(s));
+      return [p.name_fa, p.name_en].some((v) => (v || '').toLowerCase().includes(s));
     });
   }, [products, cat, q]);
 

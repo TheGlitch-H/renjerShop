@@ -9,7 +9,7 @@ export const metadata = {
   description: 'Phone accessories catalog'
 };
 
-const init = `(function(){try{var l=localStorage.getItem('lang')||'fa';var t=localStorage.getItem('theme');if(!t){t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}var d=document.documentElement;d.lang=l;d.dir=l==='fa'?'rtl':'ltr';if(t==='dark')d.classList.add('dark')}catch(e){}})()`;
+const init = `(function(){try{var l=localStorage.getItem('lang')||'fa';var t=localStorage.getItem('theme')||'light';var d=document.documentElement;d.lang=l;d.dir=l==='fa'?'rtl':'ltr';if(t==='dark')d.classList.add('dark')}catch(e){}})()`;
 
 export default function RootLayout({ children }) {
   return (

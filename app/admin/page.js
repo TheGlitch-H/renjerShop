@@ -290,7 +290,6 @@ function ProductForm({ product, cats, onDone }) {
   const { t } = useApp();
   const [f, setF] = useState({
     name_fa: product?.name_fa || '', name_en: product?.name_en || '',
-    type_fa: product?.type_fa || '', type_en: product?.type_en || '',
     category_id: product?.category_id || '',
     price: product?.price ?? '',
     description_fa: product?.description_fa || '', description_en: product?.description_en || ''
@@ -335,7 +334,6 @@ function ProductForm({ product, cats, onDone }) {
 
       const payload = {
         name_fa: f.name_fa.trim(), name_en: f.name_en.trim(),
-        type_fa: f.type_fa.trim() || null, type_en: f.type_en.trim() || null,
         category_id: f.category_id || null,
         price: num(f.price), in_stock: inStock,
         description_fa: f.description_fa.trim() || null, description_en: f.description_en.trim() || null,
@@ -363,8 +361,6 @@ function ProductForm({ product, cats, onDone }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field value={f.name_fa} onChange={set('name_fa')} label={t('nameFa')} />
         <Field value={f.name_en} onChange={set('name_en')} label={t('nameEn')} ltr />
-        <Field value={f.type_fa} onChange={set('type_fa')} label={t('typeFa')} />
-        <Field value={f.type_en} onChange={set('type_en')} label={t('typeEn')} ltr />
         <label className="block space-y-1 sm:col-span-2"><span className="text-sm text-muted">{t('category')}</span>
           <select className="input" value={f.category_id} onChange={set('category_id')}>
             <option value="">{t('noCategory')}</option>
