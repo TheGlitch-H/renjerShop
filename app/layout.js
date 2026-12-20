@@ -5,7 +5,7 @@ import { Providers } from '@/lib/i18n';
 const font = Vazirmatn({ subsets: ['arabic', 'latin'], display: 'swap' });
 
 export const metadata = {
-  title: 'لوازم جانبی گوشی | Phone Accessories',
+  title: 'رنجر | Renjer',
   description: 'Phone accessories catalog'
 };
 

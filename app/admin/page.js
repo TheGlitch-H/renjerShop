@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import Header from '@/components/Header';
 import { useApp } from '@/lib/i18n';
-import { supabase, pick, compressImage, pathFromUrl } from '@/lib/supabase';
+import { supabase, pick, compressImage, pathFromUrl, fmt } from '@/lib/supabase';
 
 export default function AdminPage() {
   const [session, setSession] = useState(undefined);
@@ -66,6 +66,11 @@ function Dashboard() {
   }
   useEffect(() => { load(); }, []);
 
+  async function toggleStock(p) {
+    await supabase.from('products').update({ in_stock: p.in_stock === false }).eq('id', p.id);
+    load();
+  }
+
   async function removeProduct(p) {
     if (!confirm(t('confirmDelete'))) return;
     const paths = [...(p.images || []), p.model_url].filter(Boolean).map(pathFromUrl).filter(Boolean);
@@ -79,7 +84,7 @@ function Dashboard() {
       <Header><button className="btn-ghost" onClick={() => supabase.auth.signOut()}>{t('logout')}</button></Header>
       <main className="mx-auto max-w-4xl px-4 py-8">
         <div className="mb-6 flex gap-2">
-          {['products', 'categories'].map((k) => (
+          {['products', 'categories', 'bulkTab', 'settingsTab'].map((k) => (
             <button key={k} onClick={() => { setTab(k); setEditing(null); }}
               className={`rounded-sm border px-4 py-2 text-sm ${tab === k ? 'border-accent bg-accent text-accent-ink' : 'border-line bg-surface'}`}>{t(k)}</button>
           ))}
@@ -87,6 +92,10 @@ function Dashboard() {
 
         {tab === 'categories' ? (
           <Categories cats={cats} reload={load} />
+        ) : tab === 'bulkTab' ? (
+          <BulkPrice products={products} cats={cats} onDone={load} />
+        ) : tab === 'settingsTab' ? (
+          <Settings />
         ) : editing ? (
           <ProductForm key={editing === 'new' ? 'new' : editing.id} product={editing === 'new' ? null : editing} cats={cats}
             onDone={() => { setEditing(null); load(); }} />
@@ -96,14 +105,15 @@ function Dashboard() {
             {products.length === 0 ? <p className="text-muted">{t('emptyAdmin')}</p> : (
               <ul className="divide-y divide-line rounded-sm border border-line bg-surface">
                 {products.map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 p-3">
+                  <li key={p.id} className="flex flex-wrap items-center gap-3 p-3">
                     <div className="h-14 w-14 shrink-0 overflow-hidden rounded-sm border border-line bg-bg">
                       {p.images?.[0] && <img src={p.images[0]} alt="" className="h-full w-full object-contain" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{pick(p, 'name', lang)}</p>
-                      <p className="truncate text-sm text-muted">{pick(cats.find((c) => c.id === p.category_id), 'name', lang)}</p>
+                      <p className="truncate text-sm text-muted">{pick(cats.find((c) => c.id === p.category_id), 'name', lang)}{p.price ? ` · ${fmt(p.price, lang)} ${t('currency')}` : ''}</p>
                     </div>
+                    <label className="flex items-center gap-1.5 text-sm"><input type="checkbox" checked={p.in_stock !== false} onChange={() => toggleStock(p)} />{t('inStock')}</label>
                     <button className="btn-ghost" onClick={() => setEditing(p)}>{t('edit')}</button>
                     <button className="btn-danger" onClick={() => removeProduct(p)}>{t('del')}</button>
                   </li>
@@ -114,6 +124,110 @@ function Dashboard() {
         )}
       </main>
     </>
+  );
+}
+
+function BulkPrice({ products, cats, onDone }) {
+  const { t, lang } = useApp();
+  const [dir, setDir] = useState('up');
+  const [pct, setPct] = useState('');
+  const [scope, setScope] = useState('all');
+  const [round, setRound] = useState('1000');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const n = Number(pct);
+  const valid = pct !== '' && n > 0 && (dir === 'up' || n < 100);
+  const signed = dir === 'up' ? n : -n;
+  const r = Number(round);
+  const hit = products.filter((p) => p.price !== null && p.price !== undefined && p.price !== '' && (scope === 'all' || p.category_id === scope));
+  const next = (price) => Math.max(Math.round((Number(price) * (1 + signed / 100)) / r) * r, 0);
+  const fill = (text, vals) => Object.entries(vals).reduce((acc, [k, v]) => acc.replace(`{${k}}`, v), text);
+
+  async function apply() {
+    if (!valid || hit.length === 0) return setMsg(t('invalidPercent'));
+    if (!confirm(fill(t('confirmBulk'), { n: fmt(hit.length, lang), p: fmt(n, lang), dir: t(dir === 'up' ? 'increase' : 'decrease') }))) return;
+    setBusy(true); setMsg('');
+    const { data, error } = await supabase.rpc('apply_price_change', { p_percent: signed, p_category: scope === 'all' ? null : scope, p_round: r });
+    setBusy(false);
+    if (error) return setMsg(`${t('error')} ${error.message}`);
+    setMsg(fill(t('bulkDone'), { n: fmt(data, lang) }));
+    setPct('');
+    onDone();
+  }
+
+  return (
+    <div className="space-y-5 rounded-lg border border-line bg-surface p-5">
+      <p className="text-muted">{t('bulkIntro')}</p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1">
+          <span className="text-sm text-muted">{t('percent')}</span>
+          <div className="flex gap-2">
+            <div className="flex overflow-hidden rounded-md border border-line">
+              {['up', 'down'].map((d) => (
+                <button key={d} type="button" onClick={() => setDir(d)} aria-pressed={dir === d}
+                  className={`px-3 py-2 text-sm ${dir === d ? 'bg-accent text-accent-ink' : 'bg-surface'}`}>{t(d === 'up' ? 'increase' : 'decrease')}</button>
+              ))}
+            </div>
+            <input className="input" type="number" min="0" step="any" dir="ltr" placeholder="10" value={pct} onChange={(e) => setPct(e.target.value)} />
+          </div>
+        </div>
+        <label className="block space-y-1"><span className="text-sm text-muted">{t('scope')}</span>
+          <select className="input" value={scope} onChange={(e) => setScope(e.target.value)}>
+            <option value="all">{t('allProducts')}</option>
+            {cats.map((c) => <option key={c.id} value={c.id}>{pick(c, 'name', lang)}</option>)}
+          </select></label>
+        <label className="block space-y-1"><span className="text-sm text-muted">{t('rounding')}</span>
+          <select className="input" value={round} onChange={(e) => setRound(e.target.value)}>
+            <option value="1">{t('roundNone')}</option>
+            <option value="100">{t('round100')}</option>
+            <option value="1000">{t('round1000')}</option>
+            <option value="10000">{t('round10000')}</option>
+          </select></label>
+      </div>
+
+      <div className="rounded-md border border-line bg-bg p-4">
+        <p className="font-semibold">{t('previewTitle')}: {fmt(hit.length, lang)} {t('affected')}</p>
+        {valid && hit.slice(0, 5).map((p) => (
+          <p key={p.id} className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
+            <span>{pick(p, 'name', lang)}</span>
+            <span className="text-muted">{fmt(p.price, lang)} ← <b className="text-accent">{fmt(next(p.price), lang)}</b> {t('currency')}</span>
+          </p>
+        ))}
+        <p className="mt-3 text-xs text-muted">{t('noPriceSkip')}</p>
+      </div>
+
+      {msg && <p className="text-sm" role="status">{msg}</p>}
+      <button className="btn-primary" disabled={busy || !valid || hit.length === 0} onClick={apply}>{busy ? t('saving') : t('applyChange')}</button>
+    </div>
+  );
+}
+
+function Settings() {
+  const { t } = useApp();
+  const [show, setShow] = useState(null);
+  const [msg, setMsg] = useState('');
+
+  useEffect(() => {
+    supabase.from('settings').select('value').eq('key', 'show_price_chart').maybeSingle()
+      .then(({ data }) => setShow(data?.value !== false));
+  }, []);
+
+  async function toggle(v) {
+    setShow(v); setMsg('');
+    const { error } = await supabase.from('settings').upsert({ key: 'show_price_chart', value: v }, { onConflict: 'key' });
+    if (error) { setShow(!v); setMsg(`${t('error')} ${error.message}`); } else setMsg(t('saved'));
+  }
+
+  return (
+    <div className="space-y-3 rounded-lg border border-line bg-surface p-5">
+      <label className="flex items-center gap-3 font-medium">
+        <input type="checkbox" disabled={show === null} checked={!!show} onChange={(e) => toggle(e.target.checked)} />
+        {t('showChart')}
+      </label>
+      <p className="text-sm text-muted">{t('chartHint')}</p>
+      {msg && <p className="text-sm" role="status">{msg}</p>}
+    </div>
   );
 }
 
@@ -165,15 +279,23 @@ function Field({ label, ltr, type = 'text', value, onChange }) {
   );
 }
 
+function TextArea({ label, ltr, value, onChange }) {
+  return (
+    <label className="block space-y-1 sm:col-span-2"><span className="text-sm text-muted">{label}</span>
+      <textarea className="input" rows={3} dir={ltr ? 'ltr' : undefined} value={value} onChange={onChange} /></label>
+  );
+}
+
 function ProductForm({ product, cats, onDone }) {
   const { t } = useApp();
   const [f, setF] = useState({
     name_fa: product?.name_fa || '', name_en: product?.name_en || '',
     type_fa: product?.type_fa || '', type_en: product?.type_en || '',
     category_id: product?.category_id || '',
-    width_mm: product?.width_mm ?? '', height_mm: product?.height_mm ?? '',
-    depth_mm: product?.depth_mm ?? '', weight_g: product?.weight_g ?? ''
+    price: product?.price ?? '',
+    description_fa: product?.description_fa || '', description_en: product?.description_en || ''
   });
+  const [inStock, setInStock] = useState(product?.in_stock ?? true);
   const [images, setImages] = useState(product?.images || []);
   const [newImages, setNewImages] = useState([]);
   const [modelUrl, setModelUrl] = useState(product?.model_url || null);
@@ -215,7 +337,8 @@ function ProductForm({ product, cats, onDone }) {
         name_fa: f.name_fa.trim(), name_en: f.name_en.trim(),
         type_fa: f.type_fa.trim() || null, type_en: f.type_en.trim() || null,
         category_id: f.category_id || null,
-        width_mm: num(f.width_mm), height_mm: num(f.height_mm), depth_mm: num(f.depth_mm), weight_g: num(f.weight_g),
+        price: num(f.price), in_stock: inStock,
+        description_fa: f.description_fa.trim() || null, description_en: f.description_en.trim() || null,
         images: [...images, ...uploaded], model_url: model
       };
       const { error } = product
@@ -247,10 +370,10 @@ function ProductForm({ product, cats, onDone }) {
             <option value="">{t('noCategory')}</option>
             {cats.map((c) => <option key={c.id} value={c.id}>{c.name_fa} / {c.name_en}</option>)}
           </select></label>
-        <Field value={f.width_mm} onChange={set('width_mm')} label={`${t('width')} (mm)`} ltr type="number" />
-        <Field value={f.height_mm} onChange={set('height_mm')} label={`${t('height')} (mm)`} ltr type="number" />
-        <Field value={f.depth_mm} onChange={set('depth_mm')} label={`${t('depth')} (mm)`} ltr type="number" />
-        <Field value={f.weight_g} onChange={set('weight_g')} label={t('weightG')} ltr type="number" />
+        <Field value={f.price} onChange={set('price')} label={t('priceLabel')} ltr type="number" />
+        <label className="flex items-center gap-2 pt-6 text-sm"><input type="checkbox" checked={inStock} onChange={(e) => setInStock(e.target.checked)} />{t('inStock')}</label>
+        <TextArea value={f.description_fa} onChange={set('description_fa')} label={t('descFa')} />
+        <TextArea value={f.description_en} onChange={set('description_en')} label={t('descEn')} ltr />
       </div>
 
       <div className="space-y-2">
