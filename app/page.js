@@ -22,7 +22,11 @@ export default function Home() {
   const [view, setViewState] = useState('grid');
 
   useEffect(() => {
-    try { const v = localStorage.getItem('view'); if (v === 'list' || v === 'grid') setViewState(v); } catch (e) {}
+    // اگر مشتری خودش انتخاب نکرده باشد: کامپیوتر = مربعی، گوشی = لیستی
+    let v = null;
+    try { v = localStorage.getItem('view'); } catch (e) {}
+    if (v !== 'list' && v !== 'grid') v = window.matchMedia('(max-width: 767px)').matches ? 'list' : 'grid';
+    setViewState(v);
     supabase.from('categories').select('*').order('created_at').then(({ data }) => setCats(data || []));
     supabase.from('products').select('*').order('created_at', { ascending: false })
       .then(({ data }) => setProducts(data || []));
